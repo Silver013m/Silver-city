@@ -9,17 +9,20 @@ Three.js is loaded from jsDelivr, so an internet connection is required to load 
 
 ## Current prototype
 - 3D terrain, lighting, shadows and orbit camera
-- Place roads, houses, shops, offices and parks
+- Place roads, houses, shops, offices, parks, power plants and water towers
 - Buildings and parks require an adjacent road; occupied tiles cannot be overwritten
 - Road markings update dynamically as roads connect and form intersections
 - Basic cash and population counters
+- Utility simulation: power plants and water towers each provide 30 service units; homes, shops and offices consume capacity
+- Buildings without both power and water are unserved; unserved homes do not add population and unserved businesses do not generate income
+- Utility infrastructure has operating costs
 - Shop/office income and building maintenance every 30 seconds
 - Automatic local browser save during the economy tick
 - Local browser save
 
 ## Planned
 - Road connectivity and zoning
-- Utility networks (water, electricity, waste)
+- Waste management and more advanced utility network routing
 - Citizens, traffic, happiness and city services
 - Day/night cycle and richer building assets
 - Economy balancing and mobile UI polish
