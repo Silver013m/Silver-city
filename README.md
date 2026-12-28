@@ -11,6 +11,8 @@ Three.js is loaded from jsDelivr, so an internet connection is required to load 
 - 3D terrain, lighting, shadows and orbit camera
 - Place roads, houses, shops, offices and parks
 - Basic cash and population counters
+- Shop/office income and building maintenance every 30 seconds
+- Automatic local browser save during the economy tick
 - Local browser save
 
 ## Planned
