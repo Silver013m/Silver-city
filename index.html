@@ -42,7 +42,17 @@ const costs={road:120,house:900,shop:1500,office:2100,park:350,power:4200,water:
 function makeTree(x,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.55,7),new THREE.MeshStandardMaterial({color:0x76513a}));trunk.position.y=.28;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.38,9,7),new THREE.MeshStandardMaterial({color:0x34754b}));crown.position.y=.75;crown.scale.y=1.2;g.add(crown);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
 function create(type,x,z){
  const group=new THREE.Group();group.position.set(x,0,z);
- if(type==='road'){const m=new THREE.Mesh(new THREE.BoxGeometry(1.95,.07,1.95),mats.road);m.position.y=.04;group.add(m)}
+ if(type==='road'){
+  const asphalt=new THREE.Mesh(new THREE.BoxGeometry(2.025,.10,2.025),mats.road);
+  asphalt.position.y=.045;asphalt.receiveShadow=true;group.add(asphalt);
+  const curbMat=new THREE.MeshStandardMaterial({color:0x9a9b91,roughness:.95});
+  for(const side of [-1,1]){
+   const curbX=new THREE.Mesh(new THREE.BoxGeometry(.055,.09,2.025),curbMat);
+   curbX.position.set(side*.985,.055,0);group.add(curbX);
+   const curbZ=new THREE.Mesh(new THREE.BoxGeometry(2.025,.09,.055),curbMat);
+   curbZ.position.set(0,.055,side*.985);group.add(curbZ);
+  }
+ }
  if(type==='power'||type==='water'){
   const base=new THREE.Mesh(new THREE.BoxGeometry(1.65,.22,1.65),mats[type]);base.position.y=.11;group.add(base);
   const tower=new THREE.Mesh(type==='power'?new THREE.BoxGeometry(1.05,1.45,1.05):new THREE.CylinderGeometry(.58,.68,2.1,12),mats[type]);tower.position.y=type==='power'?.95:1.28;group.add(tower);
@@ -71,6 +81,7 @@ function updateTraffic(dt){trafficClock+=dt;if(trafficClock>.8){trafficClock=0;s
 const roadLineMat=new THREE.MeshStandardMaterial({color:0xe6dfc5,roughness:.8});
 function refreshRoadVisuals(){
  syncTraffic();
+ const dashMat=new THREE.MeshStandardMaterial({color:0xf0df9b,roughness:.8,emissive:0x302713});
  for(const o of buildings.values()){
   if(o.userData.type!=='road')continue;
   const previous=o.getObjectByName('roadMarkings');
@@ -79,16 +90,25 @@ function refreshRoadVisuals(){
   const {x,z}=o.userData;
   const dirs=[{dx:2,dz:0},{dx:-2,dz:0},{dx:0,dz:2},{dx:0,dz:-2}];
   const connected=dirs.filter(d=>buildings.get(key(x+d.dx,z+d.dz))?.userData.type==='road');
-  const useDirs=connected.length?connected:[{dx:0,dz:2},{dx:0,dz:-2}];
-  for(const d of useDirs){
-   const alongX=d.dx!==0;
-   const line=new THREE.Mesh(new THREE.BoxGeometry(alongX?.88:.065,.014,alongX?.065:.88),roadLineMat);
-   line.position.set(alongX?d.dx*.25:0,.085,alongX?0:d.dz*.25);
-   marks.add(line);
+  const horizontal=connected.some(d=>d.dx!==0);
+  const vertical=connected.some(d=>d.dz!==0);
+  // Dashed lane divider follows the connected street direction.
+  if(horizontal){
+   for(const px of [-.68,0,.68]){
+    const dash=new THREE.Mesh(new THREE.BoxGeometry(.34,.014,.035),dashMat);
+    dash.position.set(px,.103,0);marks.add(dash);
+   }
   }
-  if(connected.length>1){
-   const center=new THREE.Mesh(new THREE.BoxGeometry(.12,.014,.12),roadLineMat);
-   center.position.y=.085;marks.add(center);
+  if(vertical){
+   for(const pz of [-.68,0,.68]){
+    const dash=new THREE.Mesh(new THREE.BoxGeometry(.035,.014,.34),dashMat);
+    dash.position.set(0,.103,pz);marks.add(dash);
+   }
+  }
+  // At a dead end, show a short center marking so the road tile remains readable.
+  if(!connected.length){
+   const dash=new THREE.Mesh(new THREE.BoxGeometry(.035,.014,.72),dashMat);
+   dash.position.set(0,.103,0);marks.add(dash);
   }
   o.add(marks);
  }
