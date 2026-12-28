@@ -16,7 +16,7 @@ button.active{background:#d6e0e8;color:#14202b;border-color:#fff}.hint{position:
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body><div id="app">
-<header class="top"><div class="brand">SILVER CITY</div><div class="stats"><span class="stat">💰 <b id="cash">15,000</b></span><span class="stat">👥 <b id="pop">0</b></span><span class="stat">🏢 <b id="count">0</b></span></div></header>
+<header class="top"><div class="brand">SILVER CITY</div><div class="stats"><span class="stat">💰 <b id="cash">15,000</b></span><span class="stat">👥 <b id="pop">0</b></span><span class="stat">🏢 <b id="count">0</b></span><span class="stat">📈 <b id="income">0</b>/۳۰ثانیه</span></div></header>
 <main id="view"><div class="hint">برای چرخش و زوم، صفحه را لمس کن</div><div id="info"></div></main>
 <nav class="panel">
 <button class="active" data-tool="select">انتخاب</button><button data-tool="road">🛣️ جاده</button><button data-tool="house">🏠 مسکونی</button><button data-tool="shop">🏬 تجاری</button><button data-tool="office">🏢 اداری</button><button data-tool="park">🌳 پارک</button><button data-tool="erase">حذف</button><button id="save">ذخیره</button><button id="reset">شروع دوباره</button>
@@ -53,10 +53,11 @@ function create(type,x,z){
  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});group.userData={type,x,z};tileGroup.add(group);buildings.set(key(x,z),group);
 }
 function remove(x,z){const k=key(x,z),o=buildings.get(k);if(!o)return;tileGroup.remove(o);buildings.delete(k);o.traverse(v=>{if(v.geometry)v.geometry.dispose()});}
-function update(){population=[...buildings.values()].filter(o=>o.userData.type==='house').length*4;document.querySelector('#cash').textContent=cash.toLocaleString('en-US');document.querySelector('#pop').textContent=population.toLocaleString('en-US');document.querySelector('#count').textContent=buildings.size}
+function netIncome(){let n=0;for(const o of buildings.values()){const t=o.userData.type;if(t==='shop')n+=90;else if(t==='office')n+=140;else if(t==='house')n-=8;else if(t==='park')n-=3;else if(t==='road')n-=2}return n}
+function update(){population=[...buildings.values()].filter(o=>o.userData.type==='house').length*4;document.querySelector('#cash').textContent=cash.toLocaleString('en-US');document.querySelector('#pop').textContent=population.toLocaleString('en-US');document.querySelector('#count').textContent=buildings.size;document.querySelector('#income').textContent=netIncome().toLocaleString('en-US')}
 function cellFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return null;const x=Math.round(hit.x/2),z=Math.round(hit.z/2);if(Math.abs(x)>9||Math.abs(z)>9)return null;return{x,z}}
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointerup',e=>{if(tool==='select')return;const c=cellFromEvent(e);if(!c)return;const k=key(c.x,c.z);if(tool==='erase'){const actualKey=key(c.x*2,c.z*2);if(buildings.has(actualKey)){const oldType=buildings.get(actualKey).userData.type;remove(c.x*2,c.z*2);cash+=Math.round((cost[oldType]||250)*.35);update()}return}if(buildings.has(k))return;if(cash<cost[tool]){alert('پول کافی نیست!');return}create(tool,c.x*2,c.z*2);cash-=cost[tool];update()});
+renderer.domElement.addEventListener('pointerup',e=>{if(tool==='select')return;const c=cellFromEvent(e);if(!c)return;const k=key(c.x,c.z);if(tool==='erase'){const actualKey=key(c.x*2,c.z*2);if(buildings.has(actualKey)){const oldType=buildings.get(actualKey).userData.type;remove(c.x*2,c.z*2);cash+=Math.round((costs[oldType]||250)*.35);update()}return}if(buildings.has(k))return;if(cash<costs[tool]){alert('پول کافی نیست!');return}create(tool,c.x*2,c.z*2);cash-=costs[tool];update()});
 renderer.domElement.addEventListener('dblclick',e=>{const c=cellFromEvent(e);if(!c)return;const o=buildings.get(key(c.x*2,c.z*2));if(o){const t=o.userData.type;const info=document.querySelector('#info');info.style.display='block';info.textContent=({house:'خانه مسکونی · ظرفیت ۴ نفر',shop:'فروشگاه · درآمد بیشتر',office:'ساختمان اداری',park:'پارک شهری',road:'خیابان'})[t]||t}});
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
 function save(){const data=[...buildings.values()].map(o=>({type:o.userData.type,x:o.userData.x,z:o.userData.z}));localStorage.setItem('silver-city-save',JSON.stringify({cash,data}));alert('شهر ذخیره شد.')}
@@ -64,6 +65,7 @@ document.querySelector('#save').onclick=save;
 document.querySelector('#reset').onclick=()=>{if(!confirm('تمام پیشرفت شهر پاک شود؟'))return;for(const o of buildings.values())tileGroup.remove(o);buildings.clear();cash=15000;update();save()};
 try{const s=JSON.parse(localStorage.getItem('silver-city-save'));if(s){cash=s.cash;for(const b of s.data)create(b.type,b.x,b.z)}}catch(e){}
 update();
+setInterval(()=>{const balance=netIncome();cash=Math.max(0,cash+balance);update();try{localStorage.setItem('silver-city-save',JSON.stringify({cash,data:[...buildings.values()].map(o=>({type:o.userData.type,x:o.userData.x,z:o.userData.z}))}))}catch(e){}},30000);
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(host);resize();
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
