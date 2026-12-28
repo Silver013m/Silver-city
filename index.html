@@ -13,7 +13,7 @@ button{border:1px solid #596a79;background:#263543;color:#f2f5f8;border-radius:1
 button.active{background:#d6e0e8;color:#14202b;border-color:#fff}.hint{position:absolute;top:10px;right:10px;background:#111bcae;color:white;background:#14202bd9;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
 #info{position:absolute;left:10px;top:10px;background:#14202be8;padding:9px 11px;border-radius:9px;font-size:11px;display:none}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body><div id="app">
 <header class="top"><div class="brand">SILVER CITY</div><div class="stats"><span class="stat">💰 <b id="cash">15,000</b></span><span class="stat">👥 <b id="pop">0</b></span><span class="stat">🏢 <b id="count">0</b></span><span class="stat">📈 <b id="income">0</b>/۳۰ثانیه</span><span class="stat">⚡ <b id="power">0/0</b></span><span class="stat">💧 <b id="water">0/0</b></span><span class="stat">🏙️ <b id="zones">0</b></span><span class="stat">😊 <b id="happiness">50%</b></span><span class="stat">🚗 <b id="traffic">0</b></span></div></header>
@@ -22,8 +22,9 @@ button.active{background:#d6e0e8;color:#14202b;border-color:#fff}.hint{position:
 <button class="active" data-tool="select">انتخاب</button><button data-tool="road">🛣️ جاده</button><button data-tool="power">⚡ نیروگاه</button><button data-tool="water">💧 مخزن آب</button><button data-tool="zone-house">🟩 منطقه مسکونی</button><button data-tool="zone-shop">🟨 منطقه تجاری</button><button data-tool="zone-office">🟦 منطقه اداری</button><button data-tool="house">🏠 ساخت خانه</button><button data-tool="shop">🏬 ساخت فروشگاه</button><button data-tool="office">🏢 ساخت اداره</button><button data-tool="park">🌳 پارک</button><button data-tool="busstop">🚏 ایستگاه اتوبوس</button><button data-tool="upgrade">⬆️ ارتقا</button><button data-tool="erase">حذف</button><button id="save">ذخیره</button><button id="reset">شروع دوباره</button>
 </nav></div>
 <script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+try {
+const THREE = await import('three');
+const {OrbitControls} = await import('three/addons/controls/OrbitControls.js');
 const host=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3cb);scene.fog=new THREE.Fog(0xa9c3cb,30,75);
 const camera=new THREE.PerspectiveCamera(42,1,.1,150);camera.position.set(19,22,23);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
@@ -117,4 +118,13 @@ setInterval(()=>{const balance=netIncome();cash=Math.max(0,cash+balance);if(wind
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(host);resize();
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);controls.update();updateTraffic(dt);renderer.render(scene,camera)}animate();
+ 
+} catch (error) {
+ const view=document.querySelector('#view');
+ const panel=document.createElement('div');
+ panel.style.cssText='position:absolute;inset:12px;z-index:10;background:#171d25;color:#fff;border:1px solid #d5a45b;border-radius:12px;padding:16px;direction:rtl;font:14px Tahoma;overflow:auto;line-height:1.9';
+ panel.innerHTML='<b style="color:#ffd27a">SILVER CITY — خطا در راه‌اندازی</b><p>موتور سه‌بعدی بارگذاری نشد یا مرورگر خطای اجرایی دریافت کرد.</p><p>اینترنت را بررسی کن و صفحه را دوباره بارگذاری کن. اگر خطا ادامه داشت، متن زیر را برای پشتیبانی بفرست:</p>';
+ const detail=document.createElement('pre');detail.style.cssText='white-space:pre-wrap;direction:ltr;text-align:left;color:#ffb5a8;font-size:12px';detail.textContent=String(error?.stack||error);panel.appendChild(detail);view.appendChild(panel);
+ console.error('SILVER CITY startup error:',error);
+}
 </script></body></html>
