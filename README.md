@@ -11,6 +11,7 @@ Three.js is loaded from jsDelivr, so an internet connection is required to load 
 - 3D terrain, lighting, shadows and orbit camera
 - Place roads, houses, shops, offices and parks
 - Buildings and parks require an adjacent road; occupied tiles cannot be overwritten
+- Road markings update dynamically as roads connect and form intersections
 - Basic cash and population counters
 - Shop/office income and building maintenance every 30 seconds
 - Automatic local browser save during the economy tick
