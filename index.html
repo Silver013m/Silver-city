@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SILVER CITY</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10151b;color:#edf2f7;font-family:Tahoma,Arial;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column}.top{z-index:2;background:linear-gradient(120deg,#202a35,#111820);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #536171}
+.brand{font-weight:900;letter-spacing:2px;color:#dce5ed}.stats{display:flex;gap:12px;font-size:12px;flex-wrap:wrap}.stat b{color:#f1d18a}
+#view{flex:1;min-height:0;position:relative;background:linear-gradient(#9fb9c4,#d6d4c3 55%,#788b79)}canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{z-index:2;background:#151d26;border-top:1px solid #526171;padding:9px;display:flex;gap:7px;overflow-x:auto}
+button{border:1px solid #596a79;background:#263543;color:#f2f5f8;border-radius:10px;padding:10px 13px;font-size:13px;white-space:nowrap}
+button.active{background:#d6e0e8;color:#14202b;border-color:#fff}.hint{position:absolute;top:10px;right:10px;background:#111bcae;color:white;background:#14202bd9;padding:8px 11px;border-radius:9px;font-size:11px;pointer-events:none}
+#info{position:absolute;left:10px;top:10px;background:#14202be8;padding:9px 11px;border-radius:9px;font-size:11px;display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body><div id="app">
+<header class="top"><div class="brand">SILVER CITY</div><div class="stats"><span class="stat">💰 <b id="cash">15,000</b></span><span class="stat">👥 <b id="pop">0</b></span><span class="stat">🏢 <b id="count">0</b></span></div></header>
+<main id="view"><div class="hint">برای چرخش و زوم، صفحه را لمس کن</div><div id="info"></div></main>
+<nav class="panel">
+<button class="active" data-tool="select">انتخاب</button><button data-tool="road">🛣️ جاده</button><button data-tool="house">🏠 مسکونی</button><button data-tool="shop">🏬 تجاری</button><button data-tool="office">🏢 اداری</button><button data-tool="park">🌳 پارک</button><button data-tool="erase">حذف</button><button id="save">ذخیره</button><button id="reset">شروع دوباره</button>
+</nav></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const host=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3cb);scene.fog=new THREE.Fog(0xa9c3cb,30,75);
+const camera=new THREE.PerspectiveCamera(42,1,.1,150);camera.position.set(19,22,23);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI/2.15;controls.minDistance=10;controls.maxDistance=42;
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x64705e,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-12,25,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(42,42),new THREE.MeshStandardMaterial({color:0x829b7d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(40,20,0x526d61,0x9aaa8b);grid.position.y=.012;scene.add(grid);
+const tileGroup=new THREE.Group();scene.add(tileGroup);
+const buildings=new Map();let cash=15000,tool='select',population=0;
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+const key=(x,z)=>x+','+z;
+const mats={road:new THREE.MeshStandardMaterial({color:0x424b54,roughness:.92}),house:new THREE.MeshStandardMaterial({color:0xd9dfe2,roughness:.55}),shop:new THREE.MeshStandardMaterial({color:0xc9a66b,roughness:.45}),office:new THREE.MeshStandardMaterial({color:0x7898aa,metalness:.25,roughness:.3}),park:new THREE.MeshStandardMaterial({color:0x548a58,roughness:1})};
+const costs={road:120,house:900,shop:1500,office:2100,park:350};
+function makeTree(x,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.55,7),new THREE.MeshStandardMaterial({color:0x76513a}));trunk.position.y=.28;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.38,9,7),new THREE.MeshStandardMaterial({color:0x34754b}));crown.position.y=.75;crown.scale.y=1.2;g.add(crown);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+function create(type,x,z){
+ const group=new THREE.Group();group.position.set(x,0,z);
+ if(type==='road'){const m=new THREE.Mesh(new THREE.BoxGeometry(1.95,.07,1.95),mats.road);m.position.y=.04;group.add(m);const stripe=new THREE.Mesh(new THREE.BoxGeometry(.08,.012,1.5),new THREE.MeshStandardMaterial({color:0xd5cba7}));stripe.position.y=.081;group.add(stripe)}
+ if(type==='park'){const base=new THREE.Mesh(new THREE.BoxGeometry(1.9,.12,1.9),mats.park);base.position.y=.06;group.add(base);group.add(makeTree(-.35,.2),makeTree(.4,-.3))}
+ if(type==='house'||type==='shop'||type==='office'){
+  const h=type==='house'?1.65:type==='shop'?1.25:2.8,w=type==='office'?.95:1.35;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mats[type]);body.position.y=h/2+.08;body.castShadow=true;body.receiveShadow=true;group.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.12,w+.12),new THREE.MeshStandardMaterial({color:type==='house'?0x586a78:0x394b59,roughness:.7}));roof.position.y=h+.15;roof.castShadow=true;group.add(roof);
+  const windows=new THREE.Mesh(new THREE.BoxGeometry(w+.015,h*.48,.025),new THREE.MeshStandardMaterial({color:0x9ed0dc,metalness:.3,roughness:.2}));windows.position.set(0,h*.57+.08,w/2+.014);group.add(windows);
+  if(type==='house'){const roof2=new THREE.Mesh(new THREE.ConeGeometry(1.02,.65,4),new THREE.MeshStandardMaterial({color:0x7d5550}));roof2.position.y=h+.48;roof2.rotation.y=Math.PI/4;roof2.scale.set(1,.8,1);group.add(roof2)}
+ }
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});group.userData={type,x,z};tileGroup.add(group);buildings.set(key(x,z),group);
+}
+function remove(x,z){const k=key(x,z),o=buildings.get(k);if(!o)return;tileGroup.remove(o);buildings.delete(k);o.traverse(v=>{if(v.geometry)v.geometry.dispose()});}
+function update(){population=[...buildings.values()].filter(o=>o.userData.type==='house').length*4;document.querySelector('#cash').textContent=cash.toLocaleString('en-US');document.querySelector('#pop').textContent=population.toLocaleString('en-US');document.querySelector('#count').textContent=buildings.size}
+function cellFromEvent(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return null;const x=Math.round(hit.x/2),z=Math.round(hit.z/2);if(Math.abs(x)>9||Math.abs(z)>9)return null;return{x,z}}
+renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',e=>{if(tool==='select')return;const c=cellFromEvent(e);if(!c)return;const k=key(c.x,c.z);if(tool==='erase'){if(buildings.has(k)){remove(c.x,c.z);cash+=Math.round((cost[buildings.get(k)?.userData.type]||250)*.35);update()}return}if(buildings.has(k))return;if(cash<cost[tool]){alert('پول کافی نیست!');return}create(tool,c.x*2,c.z*2);cash-=cost[tool];update()});
+renderer.domElement.addEventListener('dblclick',e=>{const c=cellFromEvent(e);if(!c)return;const o=buildings.get(key(c.x*2,c.z*2));if(o){const t=o.userData.type;const info=document.querySelector('#info');info.style.display='block';info.textContent=({house:'خانه مسکونی · ظرفیت ۴ نفر',shop:'فروشگاه · درآمد بیشتر',office:'ساختمان اداری',park:'پارک شهری',road:'خیابان'})[t]||t}});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
+function save(){const data=[...buildings.values()].map(o=>({type:o.userData.type,x:o.userData.x,z:o.userData.z}));localStorage.setItem('silver-city-save',JSON.stringify({cash,data}));alert('شهر ذخیره شد.')}
+document.querySelector('#save').onclick=save;
+document.querySelector('#reset').onclick=()=>{if(!confirm('تمام پیشرفت شهر پاک شود؟'))return;for(const o of buildings.values())tileGroup.remove(o);buildings.clear();cash=15000;update();save()};
+try{const s=JSON.parse(localStorage.getItem('silver-city-save'));if(s){cash=s.cash;for(const b of s.data)create(b.type,b.x,b.z)}}catch(e){}
+update();
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+new ResizeObserver(resize).observe(host);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>
