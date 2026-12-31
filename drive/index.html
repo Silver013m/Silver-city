@@ -108,11 +108,10 @@ for(let gx=-4;gx<4;gx++)for(let gz=-4;gz<4;gz++){
   const x=cx+(rand()-.5)*27,z=cz+(rand()-.5)*27;
   const b=box(city,w,h,d,buildingMats[Math.floor(rand()*buildingMats.length)],x,h/2-.05,z);
   // glass strips on the street-facing facade
-  const rows=Math.min(9,Math.floor(h/3.2)),cols=Math.max(2,Math.floor(w/2.5));
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-   const wx=x-w/2+(c+.5)*w/cols,wy=1.8+r*3.1;
-   if(wy>h-.8)continue;
-   box(city,Math.max(.45,w/cols*.56),1.25,.045,windowMat,wx,wy,z+d/2+.025,false);
+  // Two broad reflective facade bands keep the city readable and mobile-friendly.
+  for(const ratio of [.34,.68]){
+   const wy=Math.max(2.1,Math.min(h-1.2,h*ratio));
+   box(city,w*.72,1.35,.045,windowMat,x,wy,z+d/2+.025,false);
   }
   // rooftop utility block
   if(h>25)box(city,2.5,1.3,2.5,concrete,x,h+.6,z,false);
@@ -127,7 +126,7 @@ function tree(x,z){
 for(let i=0;i<34;i++){const x=(rand()-.5)*470,z=(rand()-.5)*470;if(Math.abs(x%58)<14||Math.abs(z%58)<14)continue;tree(x,z)}
 // Street lamps along selected roads
 const lampMat=mat(0x303a42,.45,.65),lampGlow=new THREE.MeshStandardMaterial({color:0xffe2a6,emissive:0xffbd5b,emissiveIntensity:1.2});
-for(let i=-3;i<=3;i++)for(let j=-5;j<=5;j+=2){
+for(let i=-3;i<=3;i++)for(let j=-5;j<=5;j+=3){
  const x=i*58+13,z=j*58+12;
  box(city,.18,5,.18,lampMat,x,2.5,z,false);box(city,1.6,.12,.12,lampMat,x+.7,4.9,z,false);
  box(city,.45,.12,.28,lampGlow,x+1.35,4.85,z,false);
